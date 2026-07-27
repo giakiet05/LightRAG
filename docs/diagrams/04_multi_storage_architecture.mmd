@@ -1,0 +1,32 @@
+flowchart TD
+    LIGHTRAG["LightRAG Core Orchestrator"] --> FACTORY["Storage Factory & Registry\n(lightrag/kg/factory.py)"]
+
+    subgraph STORAGES["4 TẦNG LƯU TRỮ CHÍNH (STORAGE TYPES)"]
+        FACTORY --> KV["1. KV_STORAGE\n(BaseKVStorage)"]
+        FACTORY --> VEC["2. VECTOR_STORAGE\n(BaseVectorStorage)"]
+        FACTORY --> GRAPH["3. GRAPH_STORAGE\n(BaseGraphStorage)"]
+        FACTORY --> STATUS["4. DOC_STATUS_STORAGE\n(BaseDocStatusStorage)"]
+
+        subgraph KV_PURPOSE["Nhiệm vụ KV Storage"]
+            KV --> KV_USAGE["- Lưu các Text Chunks gốc\n- Lưu Metadata của Document\n- Lưu LLM Response Cache"]
+        end
+
+        subgraph VEC_PURPOSE["Nhiệm vụ Vector Storage"]
+            VEC --> VEC_USAGE["- Lưu Vector Embeddings của Chunks\n- Lưu Vector Embeddings của Entities\n- Lưu Vector Embeddings của Relations"]
+        end
+
+        subgraph GRAPH_PURPOSE["Nhiệm vụ Graph Storage"]
+            GRAPH --> GRAPH_USAGE["- Lưu cấu trúc Đồ thị (Nodes & Edges)\n- Mối quan hệ giữa các Thực thể\n- Tóm tắt Cụm (Community Summaries)"]
+        end
+
+        subgraph STATUS_PURPOSE["Nhiệm vụ Doc Status Storage"]
+            STATUS --> STATUS_USAGE["- Theo dõi tiến trình nạp (PENDING, PROCESSED, FAILED)\n- Khử trùng lặp File (Content Hash)"]
+        end
+    end
+
+    subgraph BACKENDS["CÁC DATABASE BACKENDS HỖ TRỢ (PLUGGABLE ADAPTERS)"]
+        KV_USAGE --> B1["JsonKVStorage / PGKVStorage / RedisKVStorage / MongoKVStorage"]
+        VEC_USAGE --> B2["NanoVectorDB / PGVectorStorage / Qdrant / Milvus / Faiss / OpenSearch"]
+        GRAPH_USAGE --> B3["NetworkXStorage / Neo4JStorage / PGGraphStorage / Memgraph"]
+        STATUS_USAGE --> B4["JsonDocStatusStorage / PGDocStatusStorage / RedisDocStatusStorage"]
+    end

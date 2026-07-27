@@ -1,0 +1,39 @@
+flowchart TD
+    subgraph INPUT["1. TÀI LIỆU ĐẦU VÀO"]
+        DOC["File Upload: .docx, .pdf, .txt, .md, .xlsx, .pptx"]
+        HINT["Filename Hint / Config\n(Ví dụ: file.[docling].pdf hoặc cấu hình Engine)"]
+    end
+
+    INPUT --> ROUTER["Parser Dispatcher / Router\n(lightrag/parser/routing.py)"]
+
+    subgraph ENGINES["2. CÁC ĐỘNG CƠ PARSER (PARSER ENGINES)"]
+        ROUTER -->|Engine = native| NATIVE["Native Engine\n(Xử lý nội bộ LightRAG)"]
+        ROUTER -->|Engine = mineru| MINERU["MinerU Engine\n(External OCR Service)"]
+        ROUTER -->|Engine = docling| DOCLING["Docling Engine\n(External Layout Service)"]
+        ROUTER -->|Engine = legacy| LEGACY["Legacy Engine\n(Xử lý Text truyền thống)"]
+
+        subgraph NATIVE_WORK["Chi tiết Native Engine"]
+            NATIVE --> N1["Đọc file bằng thư viện Python\n(python-docx, pypdf, openpyxl)"]
+            N1 --> N2["Smart Heading & Structure Detection\n(Nhận diện Tiêu đề / Section)"]
+            N2 --> N3["Xuất Markdown Chuẩn"]
+        end
+
+        subgraph MINERU_WORK["Chi tiết MinerU Engine"]
+            MINERU --> M1["Gửi HTTP Request đến MinerU Server"]
+            M1 --> M2["Deep Learning OCR & Phân tích Layout"]
+            M2 --> M3["Tải Zip chứa Markdown + Tables + Images"]
+        end
+
+        subgraph DOCLING_WORK["Chi tiết Docling Engine"]
+            DOCLING --> D1["Gửi HTTP Request đến IBM Docling Server"]
+            D1 --> D2["Docling Model nhận diện Bảng & Hình ảnh"]
+            D2 --> D3["Trả về Markdown giữ nguyên Layout Bảng"]
+        end
+    end
+
+    N3 --> OUTPUT["Văn bản Markdown Chuẩn Hóa"]
+    M3 --> OUTPUT
+    D3 --> OUTPUT
+    LEGACY --> OUTPUT
+
+    OUTPUT --> CHUNKING["Chuyển tiếp đến Ingestion Chunker"]

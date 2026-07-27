@@ -1,0 +1,27 @@
+flowchart TD
+    %% Ingestion Pipeline
+    subgraph INGEST["1. GIAI ĐOẠN NẠP TÀI LIỆU (INGESTION PIPELINE)"]
+        DOC["File Tài Liệu (.docx, .pdf, .md)"] --> PARSER["Parser Layer\n(Native Parser / External: Docling, MinerU)"]
+        PARSER --> CHUNKER["Text Chunker\n(Cắt nhỏ văn bản thành các Chunks)"]
+        CHUNKER --> EXTRACT["LLM Extract\n(Trích xuất Entities & Relations)"]
+        
+        EXTRACT --> STORAGES[("HỆ THỐNG LƯU TRỮ (STORAGES)")]
+        STORAGES --> KV["KV Storage\n(Lưu Text Chunks & LLM Response Cache)"]
+        STORAGES --> VEC["Vector Storage\n(Lưu Vector Embeddings)"]
+        STORAGES --> GRAPH["Graph Storage\n(Lưu Đồ thị Kiến thức Knowledge Graph)"]
+        STORAGES --> STATUS["Doc Status Storage\n(Lưu Trạng thái xử lý Document)"]
+    end
+
+    %% Query Pipeline
+    subgraph QUERY["2. GIAI ĐOẠN TRUY VẤN (QUERY PIPELINE)"]
+        USER_Q["Câu hỏi của User / CSKH Agent"] --> MODE["Query Mode Selection\n(Local / Global / Hybrid / Mix / Naive)"]
+        MODE --> RETRIEVAL["Retrieval Layer\n(Vector Search + Graph Traversal)"]
+        
+        KV -. Trích xuất Chunks .-> RETRIEVAL
+        VEC -. Trích xuất Vector Top-K .-> RETRIEVAL
+        GRAPH -. Trích xuất Entity & Subgraph .-> RETRIEVAL
+        
+        RETRIEVAL --> CONTEXT["Context Builder\n(Gộp Entities + Relations + Text Chunks)"]
+        CONTEXT --> LLM_GEN["LLM Generator\n(Sinh câu trả lời từ Context)"]
+        LLM_GEN --> ANSWER["Trả kết quả cho User\n(Câu trả lời kèm Trích dẫn / References)"]
+    end

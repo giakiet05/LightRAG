@@ -1,0 +1,27 @@
+flowchart TD
+    subgraph STEP0["BƯỚC 0: CẮT NHỎ VĂN BẢN (CHUNKING)"]
+        DOC["File tài liệu lớn (Ví dụ: File URD 50 trang)"] 
+        --> CHUNK_PROC["Cắt thành nhiều đoạn văn ngắn (Text Chunks)"]
+        CHUNK_PROC --> CHUNK_SAMPLE["Mẫu 1 Chunk nhỏ:\n'Anh Nam đăng ký gói VIP100 vào 10/10. Gói VIP100 có 50GB data.'"]
+    end
+
+    subgraph STEP1["BƯỚC 1: BÓC TÁCH ENTITY & RELATIONSHIP (EXTRACTION)"]
+        CHUNK_SAMPLE --> LLM1["Trí tuệ nhân tạo (LLM) đọc Chunk và nhặt chi tiết"]
+        
+        LLM1 --> NODES["Các Entity (Thực thể / Nodes):\n• [Anh Nam] - Loại: Khách hàng\n• [Gói VIP100] - Loại: Sản phẩm\n• [50GB Data] - Loại: Ưu đãi"]
+        LLM1 --> EDGES["Các Relationship (Mối quan hệ / Edges):\n• (Anh Nam) ==[ĐĂNG KÝ]==> (Gói VIP100)\n• (Gói VIP100) ==[BAO GỒM]==> (50GB Data)"]
+    end
+
+    subgraph STEP2["BƯỚC 2: KHỬ TRÙNG LẶP & GỘP HỒ SƠ (MERGING & DEDUPLICATION)"]
+        NODES --> DEDUP["Gộp thông tin trùng khớp với dữ liệu đã có\n(Ví dụ: Entity [Anh Nam] gộp thêm lịch sử từ các Chunk khác)"]
+        EDGES --> DEDUP
+        DEDUP --> PROFILES["Cập nhật bản tóm tắt hồ sơ (Summary) cho từng Entity và Relationship"]
+    end
+
+    subgraph STEP3["BƯỚC 3: GOM CỤM CHỦ ĐỀ (COMMUNITY DETECTION)"]
+        PROFILES --> COMM["Tự động gom các Entity có liên quan vào Cụm Chủ Đề\n(Ví dụ: Cụm 'Khách hàng VIP & Gói cước Mobile')"]
+    end
+
+    subgraph STEP4["KẾT QUẢ CUỐI CÙNG TRONG GRAPH DATABASE (FINAL GRAPH STRUCTURE)"]
+        COMM --> FINAL_GRAPH["MẠNG LƯỚI ĐỒ THỊ HOÀN CHỈNH ĐƯỢC LƯU TRỮ:\n\n[ Entity: Anh Nam ] --(Relationship: ĐĂNG KÝ)--> [ Entity: Gói VIP100 ] --(Relationship: BAO GỒM)--> [ Entity: 50GB Data ]\n\n• Mỗi Entity & Relationship đều chứa bản Mô tả Tóm tắt.\n• Toàn bộ cụm này nằm trong Cụm Chủ Đề 'Dịch vụ Mobile'.\n• Tên & Mô tả được biến đổi thành Vector (Embeddings) để tìm kiếm theo ý nghĩa."]
+    end

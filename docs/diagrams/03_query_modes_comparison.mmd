@@ -1,0 +1,25 @@
+flowchart TD
+    QUERY["Câu hỏi của User / CSKH Agent"] --> SWITCH{"Lựa chọn Query Mode\n(QueryParam.mode)"}
+
+    subgraph MODES["5 CHẾ ĐỘ TRUY VẤN (QUERY MODES)"]
+        SWITCH -->|mode = local| LOCAL["1. LOCAL MODE"]
+        LOCAL --> L_DES["Truy vấn tập trung vào các Thực thể (Entities) cụ thể\nvà các đỉnh lân cận trong Đồ thị.\n👉 Phù hợp: Câu hỏi chi tiết về 1 đối tượng cụ thể."]
+
+        SWITCH -->|mode = global| GLOBAL["2. GLOBAL MODE"]
+        GLOBAL --> G_DES["Truy vấn dựa trên Tóm tắt Cụm (Community Summaries)\ntrên toàn bộ Đồ thị.\n👉 Phù hợp: Câu hỏi tổng quan, chủ đề rộng."]
+
+        SWITCH -->|mode = hybrid| HYBRID["3. HYBRID MODE"]
+        HYBRID --> H_DES["Kết hợp thông tin từ Local Mode + Global Mode.\n👉 Phù hợp: Cân bằng giữa chi tiết và tổng quan."]
+
+        SWITCH -->|mode = naive| NAIVE["4. NAIVE MODE"]
+        NAIVE --> N_DES["RAG truyền thống: Tìm kiếm Vector Top-K trên Text Chunks\n(Không dùng Đồ thị Knowledge Graph).\n👉 Phù hợp: Truy vấn đơn giản, tốc độ phản hồi nhanh."]
+
+        SWITCH -->|mode = mix| MIX["5. MIX MODE (Khuyên dùng)"]
+        MIX --> M_DES["Tích hợp Đồ thị Kiến thức (KG) + Vector Search + Reranker.\n👉 Phù hợp: Đạt độ chính xác cao nhất cho hệ thống Phức tạp/CSKH."]
+    end
+
+    L_DES --> RAG_GEN["Tạo Prompt Context -> LLM Sinh câu trả lời kèm Trích dẫn"]
+    G_DES --> RAG_GEN
+    H_DES --> RAG_GEN
+    N_DES --> RAG_GEN
+    M_DES --> RAG_GEN
