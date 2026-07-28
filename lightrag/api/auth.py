@@ -67,12 +67,18 @@ class AuthHandler:
         if auth_accounts:
             for account in auth_accounts.split(","):
                 try:
-                    username, password = account.split(":", 1)
+                    account_str = account.strip()
+                    if not account_str:
+                        continue
+                    username, password = account_str.split(":", 1)
+                    username = username.strip()
+                    password = password.strip()
                     if not username or not password:
                         raise ValueError
                     self.accounts[username] = password
                 except ValueError:
                     invalid_accounts.append(account)
+
         if invalid_accounts:
             invalid_entries = ", ".join(invalid_accounts)
             logger.error(f"Invalid account format in AUTH_ACCOUNTS: {invalid_entries}")

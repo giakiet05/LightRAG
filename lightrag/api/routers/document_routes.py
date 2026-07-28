@@ -56,7 +56,7 @@ from lightrag.utils import (
     generate_track_id,
     move_file_to_parsed_dir,
 )
-from lightrag.api.utils_api import get_combined_auth_dependency
+from lightrag.api.utils_api import get_combined_auth_dependency, get_required_role_dependency
 from ..config import global_args
 
 
@@ -2858,10 +2858,12 @@ def create_document_routes(
 
     # Create combined auth dependency for document routes
     combined_auth = get_combined_auth_dependency(api_key)
+    admin_auth = get_required_role_dependency(["admin"], api_key)
 
     @router.post(
-        "/scan", response_model=ScanResponse, dependencies=[Depends(combined_auth)]
+        "/scan", response_model=ScanResponse, dependencies=[Depends(admin_auth)]
     )
+
     async def scan_for_new_documents(
         managed_tasks: set = Depends(get_managed_background_tasks),
     ):
@@ -3081,7 +3083,7 @@ def create_document_routes(
                 await _release_scanning_reservation(rag, scanning_token)
 
     @router.post(
-        "/upload", response_model=InsertResponse, dependencies=[Depends(combined_auth)]
+        "/upload", response_model=InsertResponse, dependencies=[Depends(admin_auth)]
     )
     async def upload_to_input_dir(
         managed_tasks: set = Depends(get_managed_background_tasks),
@@ -3347,7 +3349,7 @@ def create_document_routes(
                 await _release_enqueue_slot(rag, enqueue_token)
 
     @router.post(
-        "/text", response_model=InsertResponse, dependencies=[Depends(combined_auth)]
+        "/text", response_model=InsertResponse, dependencies=[Depends(admin_auth)]
     )
     async def insert_text(
         request: InsertTextRequest,
@@ -3474,7 +3476,7 @@ def create_document_routes(
     @router.post(
         "/texts",
         response_model=InsertResponse,
-        dependencies=[Depends(combined_auth)],
+        dependencies=[Depends(admin_auth)],
     )
     async def insert_texts(
         request: InsertTextsRequest,
@@ -3619,7 +3621,7 @@ def create_document_routes(
                 await _release_enqueue_slot(rag, enqueue_token)
 
     @router.delete(
-        "", response_model=ClearDocumentsResponse, dependencies=[Depends(combined_auth)]
+        "", response_model=ClearDocumentsResponse, dependencies=[Depends(admin_auth)]
     )
     async def clear_documents():
         """
@@ -4112,7 +4114,6 @@ def create_document_routes(
             logger.error(f"Error GET /documents: {str(e)}")
             logger.error(traceback.format_exc())
             raise internal_server_error(e)
-
     class DeleteDocByIdResponse(BaseModel):
         """Response model for single document deletion operation."""
 
@@ -4125,7 +4126,7 @@ def create_document_routes(
     @router.delete(
         "/delete_document",
         response_model=DeleteDocByIdResponse,
-        dependencies=[Depends(combined_auth)],
+        dependencies=[Depends(admin_auth)],
         summary="Delete a document and all its associated data by its ID.",
     )
     async def delete_document(
@@ -4252,7 +4253,7 @@ def create_document_routes(
     @router.post(
         "/clear_cache",
         response_model=ClearCacheResponse,
-        dependencies=[Depends(combined_auth)],
+        dependencies=[Depends(admin_auth)],
     )
     async def clear_cache(request: ClearCacheRequest):
         """
@@ -4600,7 +4601,7 @@ def create_document_routes(
     @router.post(
         "/reprocess_failed",
         response_model=ReprocessResponse,
-        dependencies=[Depends(combined_auth)],
+        dependencies=[Depends(admin_auth)],
     )
     async def reprocess_failed_documents(
         managed_tasks: set = Depends(get_managed_background_tasks),
@@ -4739,7 +4740,7 @@ def create_document_routes(
     @router.post(
         "/recovery/force_reset",
         response_model=ForceResetRecoveryResponse,
-        dependencies=[Depends(combined_auth)],
+        dependencies=[Depends(admin_auth)],
     )
     async def force_reset_recovery(
         request: ForceResetRecoveryRequest,
@@ -4814,7 +4815,7 @@ def create_document_routes(
     @router.post(
         "/cancel_pipeline",
         response_model=CancelPipelineResponse,
-        dependencies=[Depends(combined_auth)],
+        dependencies=[Depends(admin_auth)],
     )
     async def cancel_pipeline():
         """

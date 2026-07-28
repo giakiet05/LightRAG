@@ -2340,10 +2340,12 @@ def create_app(args):
             # key is fully idle, e.g. after a successful login).
             login_rate_limiter.release(rate_limit_key)
 
-        # Regular user login
+        # Determine role ("admin" for admin username, else "user")
+        user_role = "admin" if username.lower() == "admin" else "user"
         user_token = auth_handler.create_token(
-            username=username, role="user", metadata={"auth_mode": "enabled"}
+            username=username, role=user_role, metadata={"auth_mode": "enabled"}
         )
+
         return {
             "access_token": user_token,
             "token_type": "bearer",

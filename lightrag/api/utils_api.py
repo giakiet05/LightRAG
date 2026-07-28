@@ -318,6 +318,100 @@ def get_combined_auth_dependency(api_key: Optional[str] = None):
     return combined_dependency
 
 
+def get_required_role_dependency(allowed_roles: List[str], api_key: Optional[str] = None):
+    """Create a dependency function that enforces Role-Based Access Control (RBAC).
+
+    Args:
+        allowed_roles (List[str]): List of allowed roles (e.g., ["admin"])
+        api_key (Optional[str]): API key for validation
+
+    Returns:
+        Callable: A dependency function enforcing role authorization
+    """
+    api_key_configured = bool(api_key)
+    oauth2_scheme = OAuth2PasswordBearer(
+        tokenUrl="login", auto_error=False, description="OAuth2 Password Authentication"
+    )
+    api_key_header = None
+    if api_key_configured:
+        api_key_header = APIKeyHeader(
+            name="X-API-Key", auto_error=False, description="API Key Authentication"
+        )
+
+    async def role_dependency(
+        request: Request,
+        response: Response,
+        token: str = Security(oauth2_scheme),
+        api_key_header_value: Optional[str] = None
+        if api_key_header is None
+        else Security(api_key_header),
+    ):
+        # 1. Check if path is in whitelist
+        path = request.url.path
+        for pattern, is_prefix in whitelist_patterns:
+            if (is_prefix and path.startswith(pattern)) or (
+                not is_prefix and path == pattern
+            ):
+                return
+
+        # 2. Accept all request if no API protection needed (dev mode)
+        if not auth_configured and not api_key_configured:
+            return
+
+        user_role = None
+
+        # 3. Check JWT token if provided
+        if token:
+            try:
+                token_info = auth_handler.validate_token(token)
+                user_role = token_info.get("role", "user")
+            except HTTPException as e:
+                if e.status_code == status.HTTP_401_UNAUTHORIZED:
+                    raise
+            except Exception:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Invalid token. Please login again.",
+                )
+
+        # 4. Check API key if provided
+        if not user_role and api_key_configured and api_key_header_value:
+            if api_key_header_value == api_key:
+                user_role = "admin"  # API key grants admin access
+            else:
+                raise HTTPException(
+                    status_code=HTTP_403_FORBIDDEN,
+                    detail="Invalid API Key",
+                )
+
+        # 5. Verify authentication
+        if not user_role:
+            if auth_configured and not token:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="No credentials provided. Please login.",
+                )
+            if api_key_configured and not api_key_header_value:
+                raise HTTPException(
+                    status_code=HTTP_403_FORBIDDEN,
+                    detail="API Key required",
+                )
+            raise HTTPException(
+                status_code=HTTP_403_FORBIDDEN,
+                detail="Authentication required",
+            )
+
+        # 6. Check role permission
+        if user_role not in allowed_roles:
+            raise HTTPException(
+                status_code=HTTP_403_FORBIDDEN,
+                detail=f"Access denied. Role '{user_role}' does not have permission for this action.",
+            )
+
+    return role_dependency
+
+
+
 def get_auth_status_dependency(api_key: Optional[str] = None):
     """Create a dependency that reports whether the request carries accepted
     credentials, WITHOUT enforcing authentication (it never raises).
