@@ -36,9 +36,17 @@ const Label = ({
 interface DeleteDocumentsDialogProps {
   selectedDocIds: string[]
   onDocumentsDeleted?: () => Promise<void>
+  disabled?: boolean
+  adminTooltip?: string
 }
 
-export default function DeleteDocumentsDialog({ selectedDocIds, onDocumentsDeleted }: DeleteDocumentsDialogProps) {
+export default function DeleteDocumentsDialog({
+  selectedDocIds,
+  onDocumentsDeleted,
+  disabled = false,
+  adminTooltip
+}: DeleteDocumentsDialogProps) {
+
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [confirmText, setConfirmText] = useState('')
@@ -101,16 +109,18 @@ export default function DeleteDocumentsDialog({ selectedDocIds, onDocumentsDelet
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
+      <DialogTrigger asChild disabled={disabled}>
         <Button
           variant="destructive"
           side="bottom"
-          tooltip={t('documentPanel.deleteDocuments.tooltip', { count: selectedDocIds.length })}
+          disabled={disabled}
+          tooltip={disabled ? adminTooltip : t('documentPanel.deleteDocuments.tooltip', { count: selectedDocIds.length })}
           size="sm"
         >
           <TrashIcon/> {t('documentPanel.deleteDocuments.button')}
         </Button>
       </DialogTrigger>
+
       <DialogContent className="sm:max-w-xl" onCloseAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-red-500 dark:text-red-400 font-bold">

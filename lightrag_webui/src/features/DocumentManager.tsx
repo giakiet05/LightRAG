@@ -39,7 +39,8 @@ import {
 } from '@/api/lightrag'
 import { errorMessage } from '@/lib/utils'
 import { toast } from 'sonner'
-import { useBackendState } from '@/stores/state'
+import { useBackendState, useAuthStore } from '@/stores/state'
+
 import { copyToClipboard } from '@/utils/clipboard'
 
 import { RefreshCwIcon, ActivityIcon, ArrowUpIcon, ArrowDownIcon, RotateCcwIcon, CheckSquareIcon, XIcon, AlertTriangle, Info, CopyIcon } from 'lucide-react'
@@ -370,8 +371,15 @@ type RefreshRequest =
   };
 
 export default function DocumentManager() {
+  const { role } = useAuthStore()
+  const isAdmin = !role || role === 'admin'
+  const { t, i18n } = useTranslation()
+  const adminTooltip = i18n?.language === 'vi' ? 'Chỉ Admin mới có quyền thay đổi tài liệu' : 'Only admins can modify documents'
+
   // Track component mount status
   const isMountedRef = useRef(true);
+
+
 
   // Set up mount/unmount status tracking. Pending throttle/probe timers are NOT
   // explicitly cleared on unmount — every timer callback checks isMountedRef
@@ -393,8 +401,8 @@ export default function DocumentManager() {
   }, []);
 
   const [showPipelineStatus, setShowPipelineStatus] = useState(false)
-  const { t, i18n } = useTranslation()
   const health = useBackendState.use.health()
+
   const pipelineActive = useBackendState.use.pipelineActive()
 
   // Legacy state for backward compatibility
@@ -1379,8 +1387,9 @@ export default function DocumentManager() {
             <Button
               variant="outline"
               onClick={scanDocuments}
+              disabled={!isAdmin}
               side="bottom"
-              tooltip={t('documentPanel.documentManager.scanTooltip')}
+              tooltip={!isAdmin ? adminTooltip : t('documentPanel.documentManager.scanTooltip')}
               size="sm"
             >
               <RefreshCwIcon /> {t('documentPanel.documentManager.scanButton')}
@@ -1418,6 +1427,8 @@ export default function DocumentManager() {
               <DeleteDocumentsDialog
                 selectedDocIds={selectedDocIds}
                 onDocumentsDeleted={handleDocumentsDeleted}
+                disabled={!isAdmin}
+                adminTooltip={adminTooltip}
               />
             )}
             {isSelectionMode && hasCurrentPageSelection ? (
@@ -1438,17 +1449,24 @@ export default function DocumentManager() {
                 );
               })()
             ) : !isSelectionMode ? (
-              <ClearDocumentsDialog onDocumentsCleared={handleDocumentsCleared} />
+              <ClearDocumentsDialog
+                onDocumentsCleared={handleDocumentsCleared}
+                disabled={!isAdmin}
+                adminTooltip={adminTooltip}
+              />
             ) : null}
             <UploadDocumentsDialog
               onUploadBatchAccepted={() => startActivityProbe('upload')}
               onDocumentsUploaded={async () => { refreshDocumentsThrottled() }}
+              disabled={!isAdmin}
+              adminTooltip={adminTooltip}
             />
             <PipelineStatusDialog
               open={showPipelineStatus}
               onOpenChange={setShowPipelineStatus}
             />
           </div>
+
         </div>
 
         <Card className="flex-1 flex flex-col border rounded-md min-h-0 mb-2">

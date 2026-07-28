@@ -33,12 +33,17 @@ interface UploadDocumentsDialogProps {
    * than waiting for the whole sequential batch to finish).
    */
   onUploadBatchAccepted?: () => void
+  disabled?: boolean
+  adminTooltip?: string
 }
 
 export default function UploadDocumentsDialog({
   onDocumentsUploaded,
-  onUploadBatchAccepted
+  onUploadBatchAccepted,
+  disabled = false,
+  adminTooltip
 }: UploadDocumentsDialogProps) {
+
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
@@ -256,11 +261,18 @@ export default function UploadDocumentsDialog({
         setOpen(nextOpen)
       }}
     >
-      <DialogTrigger asChild>
-        <Button variant="default" side="bottom" tooltip={t('documentPanel.uploadDocuments.tooltip')} size="sm">
+      <DialogTrigger asChild disabled={disabled}>
+        <Button
+          variant="default"
+          side="bottom"
+          disabled={disabled}
+          tooltip={disabled ? adminTooltip : t('documentPanel.uploadDocuments.tooltip')}
+          size="sm"
+        >
           <UploadIcon /> {t('documentPanel.uploadDocuments.button')}
         </Button>
       </DialogTrigger>
+
       <DialogContent className="sm:max-w-xl" onCloseAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{t('documentPanel.uploadDocuments.title')}</DialogTitle>

@@ -36,9 +36,16 @@ const Label = ({
 
 interface ClearDocumentsDialogProps {
   onDocumentsCleared?: () => Promise<void>
+  disabled?: boolean
+  adminTooltip?: string
 }
 
-export default function ClearDocumentsDialog({ onDocumentsCleared }: ClearDocumentsDialogProps) {
+export default function ClearDocumentsDialog({
+  onDocumentsCleared,
+  disabled = false,
+  adminTooltip
+}: ClearDocumentsDialogProps) {
+
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [confirmText, setConfirmText] = useState('')
@@ -131,11 +138,18 @@ export default function ClearDocumentsDialog({ onDocumentsCleared }: ClearDocume
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Button variant="outline" side="bottom" tooltip={t('documentPanel.clearDocuments.tooltip')} size="sm">
+      <DialogTrigger asChild disabled={disabled}>
+        <Button
+          variant="outline"
+          side="bottom"
+          disabled={disabled}
+          tooltip={disabled ? adminTooltip : t('documentPanel.clearDocuments.tooltip')}
+          size="sm"
+        >
           <EraserIcon/> {t('documentPanel.clearDocuments.button')}
         </Button>
       </DialogTrigger>
+
       <DialogContent className="sm:max-w-xl" onCloseAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-red-500 dark:text-red-400 font-bold">

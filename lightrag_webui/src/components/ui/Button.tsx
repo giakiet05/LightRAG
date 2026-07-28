@@ -52,6 +52,25 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       )
     }
 
+    if (props.disabled) {
+      return (
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="inline-block cursor-not-allowed">
+                <Comp
+                  className={cn(buttonVariants({ variant, size, className }))}
+                  ref={ref}
+                  {...props}
+                />
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side={side}>{tooltip}</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      )
+    }
+
     return (
       <TooltipProvider>
         <Tooltip>
@@ -66,6 +85,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         </Tooltip>
       </TooltipProvider>
     )
+
   }
 )
 Button.displayName = 'Button'
